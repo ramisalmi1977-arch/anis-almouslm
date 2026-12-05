@@ -1,0 +1,122 @@
+name: Build Android APK (أنيس المسلم)
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'APK Build Variant'
+        required: true
+        default: 'debug'
+        type: choice
+        options:
+          - debug
+          - release
+
+jobs:
+  build-android-apk:
+    name: Compile Capacitor Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Type-check and build web bundle
+        run: |
+          npm run lint
+          npm run build
+
+      - name: Add Android platform if missing
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+
+      - name: Configure Android RTL, permissions, and Arabic labels
+        run: node scripts/configure-android.mjs
+
+      - name: Generate Android icons and splash screens (when PNG assets exist)
+        run: |
+          if [ -f "assets/icon-only.png" ] && [ -f "assets/splash.png" ]; then
+            npx --yes @capacitor/assets generate --android
+          else
+            echo "Skipping @capacitor/assets (add 1024x1024 assets/icon-only.png and 2732x2732 assets/splash.png to auto-generate)."
+          fi
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Grant execute permission to Gradle wrapper
+        run: chmod +x android/gradlew
+
+      - name: Build Debug APK
+        if: ${{ inputs.build_type != 'release' }}
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Upload Debug APK Artifact
+        if: ${{ inputs.build_type != 'release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: anees-al-muslim-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+
+      - name: Build Release APK (unsigned or signed via GitHub Secrets)
+        if: ${{ inputs.build_type == 'release' }}
+        working-directory: android
+        run: ./gradlew assembleRelease
+
+      - name: Sign Release APK (when keystore secrets are configured)
+        if: ${{ inputs.build_type == 'release' && secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > release-keystore.jks
+          BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$BUILD_TOOLS_DIR/zipalign" -v -p 4 \
+            android/app/build/outputs/apk/release/app-release-unsigned.apk \
+            android/app/build/outputs/apk/release/app-release-aligned.apk
+          "$BUILD_TOOLS_DIR/apksigner" sign \
+            --ks release-keystore.jks \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --key-pass env:ANDROID_KEY_PASSWORD \
+            --out android/app/build/outputs/apk/release/anees-al-muslim-release-signed.apk \
+            android/app/build/outputs/apk/release/app-release-aligned.apk
+          rm -f release-keystore.jks
+
+      - name: Upload Release APK Artifact
+        if: ${{ inputs.build_type == 'release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: anees-al-muslim-release-apk
+          path: |
+            android/app/build/outputs/apk/release/anees-al-muslim-release-signed.apk
+            android/app/build/outputs/apk/release/app-release-unsigned.apk
+          retention-days: 30
