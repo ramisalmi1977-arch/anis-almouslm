@@ -1,0 +1,6 @@
+{
+  "name": "أنيس المسلم",
+  "description": "رفيقك اليومي للعبادة والذكر: مواقيت الصلاة، خطة الختمة في أربعين يوماً، المصحف الشريف، أذكار الصباح والمساء، الأحاديث النبوية، واتجاه القبلة.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
