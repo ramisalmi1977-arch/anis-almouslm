@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2732 2732" width="2732" height="2732">
+  <defs>
+    <radialGradient id="splashBg" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#125C4B" />
+      <stop offset="100%" stop-color="#081C17" />
+    </radialGradient>
+    <linearGradient id="splashGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F2D78E" />
+      <stop offset="100%" stop-color="#B58B3B" />
+    </linearGradient>
+  </defs>
+  <rect width="2732" height="2732" fill="url(#splashBg)" />
+  <!-- Centered Safe-Zone Emblem -->
+  <g transform="translate(1366 1260)">
+    <rect x="-210" y="-210" width="420" height="420" rx="28" fill="none" stroke="url(#splashGold)" stroke-width="28" />
+    <rect x="-210" y="-210" width="420" height="420" rx="28" fill="none" stroke="url(#splashGold)" stroke-width="28" transform="rotate(45)" />
+    <circle cx="0" cy="0" r="112" fill="#0B2E26" stroke="url(#splashGold)" stroke-width="16" />
+    <circle cx="0" cy="0" r="34" fill="url(#splashGold)" />
+  </g>
+  <text x="1366" y="1685" text-anchor="middle" fill="#FAF7F0" font-family="Amiri, Georgia, serif" font-size="132" font-weight="700">أنيس المسلم</text>
+  <text x="1366" y="1795" text-anchor="middle" fill="#D9B563" font-family="Cairo, sans-serif" font-size="54" font-weight="500">رفيقك اليومي للعبادة والذكر</text>
+</svg>
